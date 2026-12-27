@@ -1,4 +1,4 @@
-import { MODELS, DEFAULT_MODEL, readQuestions } from '../lib/defaults'
+import { MODELS, currentModel, readQuestions } from '../lib/defaults'
 
 const card = { background: '#fff', borderRadius: '12px', padding: '14px', marginBottom: '14px' }
 const heading = { fontSize: '16px', fontWeight: 'bold', marginBottom: '8px' }
@@ -7,37 +7,46 @@ const field = { border: '1px solid #ccc', borderRadius: '8px', padding: '8px', f
 
 AppSettingsPage({
   build({ settingsStorage: storage }) {
-    const key = storage.getItem('apiKey') || ''
-    const model = storage.getItem('model') || DEFAULT_MODEL
+    const model = currentModel(storage)
     const questions = readQuestions(storage)
     const save = (list) => storage.setItem('questions', JSON.stringify(list))
     const line = (text, style) => View({ style }, [Text({}, text)])
 
-    return View({ style: { padding: '16px', background: '#f3f0ea' } }, [
-      View({ style: card }, [
-        line('Claude-API-Key', heading),
+    const keyCard = (provider, name, storageKey, placeholder, info) => {
+      const key = storage.getItem(storageKey) || ''
+      const needed = model.provider === provider
+      return View({ style: card }, [
+        line(`${name}-Key${needed ? '' : ' (gerade nicht nötig)'}`, heading),
         TextInput({
           label: key ? 'Key ändern (hier tippen)' : 'Key eintragen (hier tippen)',
-          placeholder: 'sk-ant-…',
+          placeholder,
           labelStyle: field,
           subStyle: { display: 'none' },
-          onChange: (v) => storage.setItem('apiKey', (v || '').trim())
+          onChange: (v) => storage.setItem(storageKey, (v || '').trim())
         }),
-        line(key ? `Gespeichert, endet auf …${key.slice(-4)}` : 'Noch kein Key gespeichert.', hint)
-      ]),
+        line(key ? `Gespeichert, endet auf …${key.slice(-4)}` : 'Noch kein Key gespeichert.', hint),
+        line(info, hint)
+      ])
+    }
+
+    return View({ style: { padding: '16px', background: '#f3f0ea' } }, [
       View({ style: card }, [
-        line('Modell', heading),
+        line('Welche KI soll antworten?', heading),
         Select({
-          label: (MODELS.find((m) => m.value === model) || MODELS[0]).name,
+          label: model.name,
           title: 'Modell wählen',
-          options: MODELS,
-          value: model,
+          options: MODELS.map(({ name, value }) => ({ name, value })),
+          value: model.value,
           onChange: (v) => {
             const value = Array.isArray(v) ? v[0] : v
             if (MODELS.some((m) => m.value === value)) storage.setItem('model', value)
           }
         })
       ]),
+      keyCard('gemini', 'Gemini', 'geminiKey', 'Gemini-Key einfügen',
+        'Nur für Gemini. Den Key gibt es ohne Kreditkarte auf https://aistudio.google.com/apikey (Google verlangt ein Alter ab 18).'),
+      keyCard('claude', 'Claude', 'apiKey', 'sk-ant-…',
+        'Nur für die Claude-Modelle. Den Key gibt es auf https://platform.claude.com, dort brauchst du Guthaben.'),
       View({ style: card }, [
         line('Schnellfragen', heading),
         ...questions.map((q, i) =>

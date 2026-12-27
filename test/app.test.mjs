@@ -1,31 +1,34 @@
 import './loader.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const { askClaude, trimHistory, cleanForWatch } = await import('../lib/claude.js')
+const { askAI, trimHistory, cleanForWatch } = await import('../lib/ai.js')
 const { createInput, KEYS, MAX_LENGTH } = await import('../lib/multitap.js')
-const { readQuestions, DEFAULT_QUESTIONS } = await import('../lib/defaults.js')
+const { readQuestions, currentModel, DEFAULT_QUESTIONS, MODELS } = await import('../lib/defaults.js')
 
 const store = (init = {}) => {
   const m = { ...init }
   return { m, getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => (m[k] = v) }
 }
+const OPUS = 'claude-opus-5-6'
 const reply = (text, extra = {}) => ({
   status: 200,
   body: { type: 'message', stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text }], ...extra }
 })
 
 test('ohne Key wird nichts gesendet', async () => {
-  const r = await askClaude({ storage: store(), fetchFn: () => assert.fail(), question: 'hi' })
-  assert.match(r.error, /API-Key/)
+  const r = await askAI({ storage: store(), fetchFn: () => assert.fail(), question: 'hi' })
+  assert.match(r.error, /Gemini-Key/)
+  const c = await askAI({ storage: store({ geminiKey: 'g', model: OPUS }), fetchFn: () => assert.fail(), question: 'hi' })
+  assert.match(c.error, /Claude-Key/)
 })
 
-test('Anfrage, Antwort und Weiterfragen', async () => {
-  const storage = store({ apiKey: ' k ' })
+test('Claude: Anfrage, Antwort und Weiterfragen', async () => {
+  const storage = store({ apiKey: ' k ', model: OPUS })
   const sent = []
   const fetchFn = async (o) => (sent.push(o), reply('**Ja** 😀'))
-  assert.deepEqual(await askClaude({ storage, fetchFn, question: 'eins' }), { answer: 'Ja' })
-  await askClaude({ storage, fetchFn, question: 'zwei', followup: true })
-  await askClaude({ storage, fetchFn, question: 'neu', followup: false })
+  assert.deepEqual(await askAI({ storage, fetchFn, question: 'eins' }), { answer: 'Ja' })
+  await askAI({ storage, fetchFn, question: 'zwei', followup: true })
+  await askAI({ storage, fetchFn, question: 'neu', followup: false })
   const bodies = sent.map((s) => JSON.parse(s.body))
   assert.equal(sent[0].headers['x-api-key'], 'k')
   assert.deepEqual(bodies[1].messages, [
@@ -37,7 +40,7 @@ test('Anfrage, Antwort und Weiterfragen', async () => {
 
 test('Haiku ohne fallbacks, String-Body wird gelesen', async () => {
   let body
-  const r = await askClaude({
+  const r = await askAI({
     storage: store({ apiKey: 'k', model: 'claude-haiku-5-5' }), question: 'x',
     fetchFn: async (o) => ((body = JSON.parse(o.body)), { body: JSON.stringify(reply('ok').body) })
   })
@@ -45,9 +48,9 @@ test('Haiku ohne fallbacks, String-Body wird gelesen', async () => {
   assert.equal('fallbacks' in body, false)
 })
 
-test('Fehler werden verständlich und löschen den Verlauf nicht', async () => {
-  const storage = store({ apiKey: 'k', history: '[1]' })
-  const run = (res) => askClaude({ storage, question: 'x', fetchFn: async () => { if (!res) throw 1; return res } })
+test('Claude: Fehler werden verständlich und löschen den Verlauf nicht', async () => {
+  const storage = store({ apiKey: 'k', model: OPUS, history: '[1]' })
+  const run = (res) => askAI({ storage, question: 'x', fetchFn: async () => { if (!res) throw 1; return res } })
   const err = (message) => ({ type: 'error', error: { message } })
   assert.match((await run({ status: 401, body: err('x') })).error, /ungültig/)
   assert.match((await run({ status: 400, body: err('Your credit balance is too low') })).error, /Guthaben/)
@@ -55,6 +58,78 @@ test('Fehler werden verständlich und löschen den Verlauf nicht', async () => {
   assert.match((await run(null)).error, /Internet/)
   assert.match((await run(reply('', { stop_reason: 'refusal', content: [] }))).error, /nicht beantworten/)
   assert.equal(storage.m.history, '[1]')
+})
+
+const gemini = (text, extra = {}) => ({
+  status: 200,
+  body: { status: 'completed', steps: [{ type: 'thought', signature: 'sig-' + text }, { type: 'model_output', content: [{ type: 'text', text }] }], ...extra }
+})
+const userStep = (text) => ({ type: 'user_input', content: [{ type: 'text', text }] })
+
+test('Gemini ist Voreinstellung und bekommt seine Schritte unverändert zurück', async () => {
+  const storage = store({ geminiKey: ' g ', apiKey: 'claude-geheim' })
+  const sent = []
+  const first = gemini('**Ja** 😀')
+  const fetchFn = async (o) => (sent.push(o), sent.length === 1 ? first : gemini('ok'))
+  assert.deepEqual(await askAI({ storage, fetchFn, question: 'eins' }), { answer: 'Ja' })
+  await askAI({ storage, fetchFn, question: 'zwei', followup: true })
+  await askAI({ storage, fetchFn, question: 'neu', followup: false })
+  assert.equal(sent[0].url, 'https://generativelanguage.googleapis.com/v1beta/interactions')
+  assert.equal(sent[0].headers['x-goog-api-key'], 'g')
+  assert.equal(sent[0].headers['Api-Revision'], '2026-05-20')
+  assert.equal(JSON.stringify(sent).includes('claude-geheim'), false)
+  const bodies = sent.map((s) => JSON.parse(s.body))
+  assert.equal(bodies[0].model, 'gemini-helium')
+  assert.equal(bodies[0].store, false)
+  assert.deepEqual(bodies[1].input, [userStep('eins'), ...first.body.steps, userStep('zwei')])
+  assert.deepEqual(bodies[2].input, [userStep('neu')])
+})
+
+test('Modellwechsel mitten im Gespräch', async () => {
+  const storage = store({ geminiKey: 'g', apiKey: 'k' })
+  let body
+  const ask = (question, answer) =>
+    askAI({ storage, question, followup: true, fetchFn: async (o) => ((body = JSON.parse(o.body)), answer) })
+  await ask('a', gemini('A'))
+  storage.setItem('model', OPUS)
+  await ask('b', reply('B'))
+  assert.deepEqual(body.messages, [
+    { role: 'user', content: 'a' }, { role: 'assistant', content: 'A' }, { role: 'user', content: 'b' }
+  ])
+  storage.setItem('model', 'gemini-helium')
+  await ask('c', gemini('C'))
+  assert.deepEqual(body.input, [
+    userStep('a'), ...gemini('A').body.steps, userStep('b'),
+    { type: 'model_output', content: [{ type: 'text', text: 'B' }] }, userStep('c')
+  ])
+})
+
+test('Gemini: Fehler werden verständlich und löschen den Verlauf nicht', async () => {
+  const storage = store({ geminiKey: 'g', history: '[1]' })
+  const run = async (res) => (await askAI({ storage, question: 'x', fetchFn: async () => res })).error
+  const err = (message) => ({ error: { message } })
+  const badKey = err('API key not valid. Please pass a valid API key.')
+  assert.match(await run({ status: 400, body: badKey }), /Gemini-Key ist ungültig/)
+  assert.match(await run({ body: JSON.stringify(badKey) }), /Gemini-Key ist ungültig/)
+  assert.match(await run({ status: 400, body: err('Gemini API free tier is not available in your country. Please enable billing.') }), /deinem Land/)
+  assert.match(await run({ status: 403, body: err('x') }), /lehnt/)
+  assert.match(await run({ status: 429, body: err('x') }), /Limit/)
+  assert.match(await run({ status: 503, body: '<html>' }), /überlastet/)
+  assert.match(await run({ body: '<html>' }), /unbekannt/)
+  assert.match(await run(gemini('', { steps: [] })), /keine Antwort/)
+  assert.equal(storage.m.history, '[1]')
+})
+
+test('Gemini: abgeschnittene Antwort und String-Body', async () => {
+  const body = JSON.stringify(gemini('Teil', { status: 'incomplete' }).body)
+  const r = await askAI({ storage: store({ geminiKey: 'g' }), question: 'x', fetchFn: async () => ({ body }) })
+  assert.equal(r.answer, 'Teil …')
+})
+
+test('Modellwahl: Standard, gewählt, unbekannt', () => {
+  assert.equal(currentModel(store()).provider, 'gemini')
+  assert.equal(currentModel(store({ model: OPUS })).provider, 'claude')
+  assert.equal(currentModel(store({ model: 'weg' })), MODELS[0])
 })
 
 test('Verlauf beginnt immer mit einer Frage', () => {

@@ -1,16 +1,17 @@
-# Frag Claude – Claude auf der Amazfit Bip 5
+# Frag KI – Gemini oder Claude auf der Amazfit Bip 5
 
 Mini-App für Zepp OS 2.1: Schnellfragen antippen oder selbst tippen, Antwort lesen, weiterfragen.
-Die Uhr schickt die Frage per Bluetooth an die Zepp-App, das Handy fragt die Claude-API.
+Die Uhr schickt die Frage per Bluetooth an die Zepp-App, das Handy fragt die KI: Gemini (Voreinstellung, mit kostenloser Stufe) oder Claude.
 
 ## Installieren per QR-Code
 
 1. In der Zepp-App: Profil → Einstellungen → Über → 7-mal auf das Zepp-Logo tippen. Der Entwicklermodus ist an.
 2. Profil → deine Uhr → Entwicklermodus → „Scan“ und diesen Code scannen (auf einem zweiten Bildschirm öffnen):
 
-![QR-Code](qr-code-preview.png)
+![QR-Code](qr-code-1.1.0.png)
 
 Vorschau-Pakete tragen eine Gültigkeit von 2 Tagen (gebaut am 27.12.2026). Danach muss das Paket neu gebaut werden.
+Wer schon „Frag Claude“ 1.0.0 installiert hat, bekommt damit ein Update.
 
 ## Installieren per Computer (falls der QR-Code nicht klappt)
 
@@ -25,10 +26,17 @@ Du brauchst einen Computer mit Node.js (https://nodejs.org) und einen kostenlose
 
 ## Einrichten
 
-1. API-Key auf https://platform.claude.com erstellen und Guthaben aufladen. Am besten dort ein niedriges Ausgabenlimit setzen.
-2. In der Zepp-App die Einstellungen von „Frag Claude“ öffnen und den Key eintragen.
-   Er bleibt im Speicher der Zepp-App und wird nur an api.anthropic.com geschickt.
-3. Dort lassen sich auch Modell und Schnellfragen ändern.
+1. Gemini-Key auf https://aistudio.google.com/apikey erstellen (Google-Konto, Mindestalter laut Google 18 Jahre).
+   Die kostenlose Stufe braucht keine Zahlungsart, ist aber nicht in jedem Land verfügbar.
+2. In der Zepp-App die Einstellungen von „Frag KI“ öffnen und den Key bei „Gemini-Key“ eintragen.
+3. Dort lassen sich auch die KI und die Schnellfragen ändern.
+
+Für die Claude-Modelle gibt es ein eigenes Feld „Claude-Key“. Den Key gibt es auf https://platform.claude.com,
+dort ist Guthaben nötig. Am besten ein niedriges Ausgabenlimit setzen.
+
+Die Keys bleiben im Speicher der Zepp-App. Der Gemini-Key geht nur an generativelanguage.googleapis.com,
+der Claude-Key nur an api.anthropic.com. Außerhalb von EU, Schweiz und Großbritannien darf Google Fragen aus der
+kostenlosen Stufe zur Verbesserung seiner Produkte nutzen, also nichts Vertrauliches eintippen.
 
 ## Tastatur
 

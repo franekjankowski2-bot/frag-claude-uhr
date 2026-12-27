@@ -1,7 +1,7 @@
 {
-  "name": "claude-watch",
-  "version": "1.0.0",
+  "name": "frag-ki-uhr",
+  "version": "1.1.0",
   "private": true,
-  "description": "Claude auf der Amazfit Bip 5 (Zepp OS 2.1)",
+  "description": "Frag KI auf der Amazfit Bip 5 (Zepp OS 2.1)",
   "scripts": { "test": "node --test test/*.test.mjs" }
 }

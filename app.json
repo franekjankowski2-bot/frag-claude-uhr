@@ -2,12 +2,12 @@
   "configVersion": "v2",
   "app": {
     "appId": 20001,
-    "appName": "Frag Claude",
+    "appName": "Frag KI",
     "appType": "app",
-    "version": { "code": 1, "name": "1.0.0" },
+    "version": { "code": 2, "name": "1.1.0" },
     "icon": "icon.png",
     "vender": "privat",
-    "description": "Fragen an Claude direkt von der Uhr"
+    "description": "Fragen an eine KI direkt von der Uhr"
   },
   "permissions": ["data:os.device.info", "device:os.local_storage"],
   "runtime": {
@@ -27,6 +27,6 @@
       "designWidth": 320
     }
   },
-  "i18n": { "de-DE": { "appName": "Frag Claude" }, "en-US": { "appName": "Frag Claude" } },
+  "i18n": { "de-DE": { "appName": "Frag KI" }, "en-US": { "appName": "Frag KI" } },
   "defaultLanguage": "en-US"
 }

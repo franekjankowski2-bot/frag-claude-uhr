@@ -15,7 +15,7 @@ function draw(questions) {
 
   add(widget.TEXT, {
     x: 40, y: 18, w: W - 80, h: 44,
-    text: 'Frag Claude', text_size: 30, color: COLORS.accent,
+    text: 'Frag KI', text_size: 30, color: COLORS.accent,
     align_h: align.CENTER_H, align_v: align.CENTER_V
   })
   add(widget.BUTTON, {

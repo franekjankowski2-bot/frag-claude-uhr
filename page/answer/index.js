@@ -39,7 +39,7 @@ function addButton(y, text, primary, click_func) {
 function ask() {
   clear()
   const y = addText(50, request.question, 24, COLORS.dim)
-  addText(y + 20, 'Claude denkt nach …', 26, COLORS.accent)
+  addText(y + 20, 'Denkt nach …', 26, COLORS.accent)
   askPhone({ method: 'ASK', question: request.question, followup: request.followup }, 90000)
     .then((r) => alive && show(r))
     .catch(() => alive && show({ error: 'Keine Antwort vom Handy. Ist Bluetooth an und die Zepp-App offen?' }))

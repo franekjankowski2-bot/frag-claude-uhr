@@ -1,6 +1,6 @@
 {
   "name": "frag-ki-uhr",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "description": "Frag KI auf der Amazfit Bip 5 (Zepp OS 2.1)",
   "scripts": { "test": "node --test test/*.test.mjs" }

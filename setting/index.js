@@ -138,7 +138,7 @@ AppSettingsPage({
               })
             ]),
         line('Mit … machst du eine Lücke, zum Beispiel „Rezept für …“. Auf der Uhr tippst du dann nur das fehlende Wort.', hint),
-        line('Fragen, die du oft antippst, rutschen auf der Uhr nach oben.', hint),
+        line('Auf der Uhr stehen Fragen mit Lücke oben, darunter die anderen. Was du oft antippst, rutscht jeweils nach oben.', hint),
         line('Änderungen erscheinen, wenn du die App auf der Uhr neu öffnest.', hint)
       ])
     ])

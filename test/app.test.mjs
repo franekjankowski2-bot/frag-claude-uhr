@@ -335,4 +335,9 @@ test('Oft genutzte Schnellfragen stehen oben', () => {
   countUse(s, 'a', ['a', 'b'])
   assert.deepEqual(JSON.parse(s.m.usage), { a: 1, b: 1 })
   assert.deepEqual(sortByUse(store({ usage: '{' }), list), list)
+  // Lücken-Fragen bleiben oben, auch wenn andere öfter genutzt werden
+  const mixed = ['a', 'x …', 'b', 'y …']
+  const m = store()
+  countUse(m, 'b', mixed); countUse(m, 'b', mixed); countUse(m, 'y …', mixed)
+  assert.deepEqual(sortByUse(m, mixed), ['y …', 'x …', 'b', 'a'])
 })

@@ -1,0 +1,68 @@
+import { createWidget, deleteWidget, widget, align, setStatusBarVisible } from '@zos/ui'
+import { push } from '@zos/router'
+import { localStorage } from '@zos/storage'
+import { W, COLORS, buttonStyle, askPhone } from '../../lib/watch'
+import { DEFAULT_QUESTIONS } from '../../lib/defaults'
+
+const MAX_LABEL = 20
+let widgets = []
+let alive = false
+
+function draw(questions) {
+  widgets.forEach((w) => deleteWidget(w))
+  widgets = []
+  const add = (type, opts) => widgets.push(createWidget(type, opts))
+
+  add(widget.TEXT, {
+    x: 40, y: 18, w: W - 80, h: 44,
+    text: 'Frag Claude', text_size: 30, color: COLORS.accent,
+    align_h: align.CENTER_H, align_v: align.CENTER_V
+  })
+  add(widget.BUTTON, {
+    x: 16, y: 72, w: W - 32, h: 72,
+    ...buttonStyle(true), text: 'Frage tippen', text_size: 28,
+    click_func: () => push({ url: 'page/keyboard/index', params: JSON.stringify({ followup: false }) })
+  })
+  let y = 158
+  questions.forEach((q) => {
+    add(widget.BUTTON, {
+      x: 16, y, w: W - 32, h: 64,
+      ...buttonStyle(false), text_size: 24,
+      text: q.length > MAX_LABEL ? q.slice(0, MAX_LABEL - 1).trim() + '…' : q,
+      click_func: () =>
+        push({ url: 'page/answer/index', params: JSON.stringify({ question: q, followup: false }) })
+    })
+    y += 74
+  })
+  // Platz unten, damit die letzte Taste nicht in der runden Ecke liegt
+  add(widget.TEXT, { x: 0, y, w: W, h: 40, text: ' ' })
+}
+
+function savedQuestions() {
+  try {
+    const list = JSON.parse(localStorage.getItem('questions', ''))
+    if (Array.isArray(list)) return list
+  } catch (e) {}
+  return DEFAULT_QUESTIONS
+}
+
+Page({
+  build() {
+    alive = true
+    widgets = []
+    setStatusBarVisible(false)
+    const shown = savedQuestions()
+    draw(shown)
+    askPhone({ method: 'QUESTIONS' }, 15000)
+      .then(({ questions }) => {
+        const json = JSON.stringify(questions)
+        if (!alive || json === JSON.stringify(shown)) return
+        localStorage.setItem('questions', json)
+        draw(questions)
+      })
+      .catch(() => {}) // ohne Handy bleiben die zuletzt gespeicherten Fragen stehen
+  },
+  onDestroy() {
+    alive = false
+  }
+})

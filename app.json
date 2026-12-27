@@ -1,0 +1,32 @@
+{
+  "configVersion": "v2",
+  "app": {
+    "appId": 20001,
+    "appName": "Frag Claude",
+    "appType": "app",
+    "version": { "code": 1, "name": "1.0.0" },
+    "icon": "icon.png",
+    "vender": "privat",
+    "description": "Fragen an Claude direkt von der Uhr"
+  },
+  "permissions": ["data:os.device.info", "device:os.local_storage"],
+  "runtime": {
+    "apiVersion": { "compatible": "2.0", "target": "2.1", "minVersion": "2.0" }
+  },
+  "targets": {
+    "bip5": {
+      "module": {
+        "page": { "pages": ["page/home/index", "page/keyboard/index", "page/answer/index"] },
+        "app-side": { "path": "app-side/index" },
+        "setting": { "path": "setting/index" }
+      },
+      "platforms": [
+        { "name": "bip5", "deviceSource": 8454400 },
+        { "name": "bip5-w", "deviceSource": 8454401 }
+      ],
+      "designWidth": 320
+    }
+  },
+  "i18n": { "de-DE": { "appName": "Frag Claude" }, "en-US": { "appName": "Frag Claude" } },
+  "defaultLanguage": "en-US"
+}

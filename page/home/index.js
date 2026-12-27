@@ -1,10 +1,9 @@
 import { createWidget, deleteWidget, widget, align, setStatusBarVisible } from '@zos/ui'
 import { push } from '@zos/router'
 import { localStorage } from '@zos/storage'
-import { W, COLORS, buttonStyle, askPhone } from '../../lib/watch'
+import { W, COLORS, buttonStyle, shorten, askPhone } from '../../lib/watch'
 import { DEFAULT_QUESTIONS } from '../../lib/defaults'
 
-const MAX_LABEL = 20
 let widgets = []
 let alive = false
 
@@ -28,12 +27,18 @@ function draw(questions) {
     add(widget.BUTTON, {
       x: 16, y, w: W - 32, h: 64,
       ...buttonStyle(false), text_size: 24,
-      text: q.length > MAX_LABEL ? q.slice(0, MAX_LABEL - 1).trim() + '…' : q,
+      text: shorten(q),
       click_func: () =>
         push({ url: 'page/answer/index', params: JSON.stringify({ question: q, followup: false }) })
     })
     y += 74
   })
+  add(widget.BUTTON, {
+    x: 16, y, w: W - 32, h: 64,
+    ...buttonStyle(false), text_size: 24, color: COLORS.accent, text: 'Letzte Antworten',
+    click_func: () => push({ url: 'page/history/index' })
+  })
+  y += 74
   // Platz unten, damit die letzte Taste nicht in der runden Ecke liegt
   add(widget.TEXT, { x: 0, y, w: W, h: 40, text: ' ' })
 }

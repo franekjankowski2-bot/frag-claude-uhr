@@ -2,10 +2,18 @@ import { createWidget, deleteWidget, widget, align, text_style, getTextLayout, s
 import { replace, back } from '@zos/router'
 import { scrollTo } from '@zos/page'
 import { setPageBrightTime, pauseDropWristScreenOff } from '@zos/display'
+import { localStorage } from '@zos/storage'
 import { W, COLORS, buttonStyle, askPhone } from '../../lib/watch'
+import { readRecent, addRecent } from '../../lib/recent'
 
 const X = 22
 const TEXT_W = W - 2 * X
+const FOLLOWUPS = [
+  { text: 'Kürzer', question: 'Fass das kürzer.' },
+  { text: 'Einfacher', question: 'Erklär das einfacher.' },
+  { text: 'Mehr dazu', question: 'Erzähl mir mehr dazu.' },
+  { text: 'Noch eins', question: 'Gib mir noch ein anderes Beispiel davon.' }
+]
 let request = { question: '', followup: false }
 let widgets = []
 let alive = false
@@ -37,24 +45,47 @@ function addButton(y, text, primary, click_func) {
 }
 
 function ask() {
+  const { question } = request
   clear()
   const y = addText(50, request.question, 24, COLORS.dim)
   addText(y + 20, 'Denkt nach …', 26, COLORS.accent)
   askPhone({ method: 'ASK', question: request.question, followup: request.followup }, 90000)
-    .then((r) => alive && show(r))
+    .then((r) => {
+      // Auch merken, wenn die Seite inzwischen zu ist
+      if (r.answer) {
+        try {
+          addRecent(localStorage, question, r.answer)
+        } catch (e) {}
+      }
+      if (alive) show(r)
+    })
     .catch(() => alive && show({ error: 'Keine Antwort vom Handy. Ist Bluetooth an und die Zepp-App offen?' }))
 }
 
-function show({ answer, error }) {
+function show({ answer, error, saved }) {
   clear()
   let y = addText(50, request.question, 22, COLORS.dim) + 8
   y = addText(y, answer || error, 28, answer ? COLORS.text : COLORS.accent) + 18
-  if (answer) {
+  if (answer && !saved) {
+    FOLLOWUPS.forEach((f, i) => {
+      widgets.push(
+        createWidget(widget.BUTTON, {
+          x: i % 2 ? 163 : 16, y: y + Math.floor(i / 2) * 68, w: 141, h: 60, ...buttonStyle(false),
+          text: f.text, text_size: 22,
+          click_func: () => {
+            request = { question: f.question, followup: true }
+            // Erst nach dem Tastendruck: ask() löscht die gedrückte Taste
+            setTimeout(ask, 20)
+          }
+        })
+      )
+    })
+    y += 146
     y = addButton(y, 'Weiterfragen', true, () =>
       replace({ url: 'page/keyboard/index', params: JSON.stringify({ followup: true }) })
     )
-  } else {
-    y = addButton(y, 'Nochmal', true, ask)
+  } else if (error) {
+    y = addButton(y, 'Nochmal', true, () => setTimeout(ask, 20))
   }
   y = addButton(y, 'Zurück', false, () => back())
   widgets.push(createWidget(widget.TEXT, { x: 0, y, w: W, h: 40, text: ' ' }))
@@ -73,7 +104,11 @@ Page({
     setStatusBarVisible(false)
     setPageBrightTime({ brightTime: 120000 })
     pauseDropWristScreenOff({ duration: 120000 })
-    ask()
+    if (request.saved === undefined) return ask()
+    const entry = readRecent(localStorage)[request.saved]
+    if (!entry) return back()
+    request = { question: entry.question, followup: false }
+    show({ answer: entry.answer, saved: true })
   },
   onDestroy() {
     alive = false

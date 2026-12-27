@@ -185,3 +185,113 @@ test('Schnellfragen: Standard, eigene, leer, kaputt', () => {
   assert.deepEqual(readQuestions(store({ questions: '[]' })), [])
   assert.deepEqual(readQuestions(store({ questions: '{' })), DEFAULT_QUESTIONS)
 })
+
+const { isWeatherQuestion, formatWeather } = await import('../lib/weather.js')
+const { suggest, learnWords, readTyped, lastWord } = await import('../lib/suggest.js')
+const { WORD_LIST } = await import('../lib/words.js')
+const { readRecent, addRecent, clearRecent } = await import('../lib/recent.js')
+
+// Aufbau wie eine echte Antwort von open-meteo.com
+const forecast = {
+  current: { temperature_2m: 5.2, apparent_temperature: 1.7, weather_code: 3, wind_speed_10m: 11.2 },
+  daily: {
+    time: ['2026-12-27', '2026-12-28', '2026-12-29'], weather_code: [61, 61, 80],
+    temperature_2m_max: [9.1, 9.1, 7.4], temperature_2m_min: [4.2, 4.2, 5.5], precipitation_probability_max: [10, 100, 43]
+  }
+}
+const net = (over = {}) => {
+  const log = []
+  const fetchFn = async (o) => {
+    log.push(o)
+    if (o.url.includes('geocoding')) return over.geo || { status: 200, body: JSON.stringify({ results: [{ name: 'Köln', latitude: 50.9, longitude: 6.9 }] }) }
+    if (o.url.includes('open-meteo')) { if (over.fail) throw 1; return { status: 200, body: forecast } }
+    return gemini('ok')
+  }
+  return { log, fetchFn, system: () => JSON.parse(log.at(-1).body).system_instruction }
+}
+
+test('Wetterfragen werden erkannt', () => {
+  for (const q of ['Wie wird das Wetter heute?', 'regnet es morgen', 'brauche ich eine jacke', 'wie warm ist es']) assert.ok(isWeatherQuestion(q), q)
+  for (const q of ['wer war cäsar', 'ein aufregendes buch', 'hauptstadt von polen']) assert.equal(isWeatherQuestion(q), false, q)
+})
+
+test('Wetterdaten als Text', () => {
+  const t = formatWeather('Köln', forecast)
+  assert.match(t, /jetzt 5 °C, gefühlt 2 °C, bedeckt, Wind 11 km/)
+  assert.match(t, /Heute \(Sonntag\): Regen, 4 bis 9 °C, Regenrisiko 10 %/)
+  assert.match(t, /Dienstag: Regenschauer/)
+})
+
+test('Wetter: Daten gehen an die KI, Ort wird nur einmal gesucht', async () => {
+  const storage = store({ geminiKey: 'g', place: 'Köln' })
+  const n = net()
+  await askAI({ storage, fetchFn: n.fetchFn, question: 'wetter heute' })
+  assert.equal(n.log.length, 3)
+  assert.match(n.log[0].url, /name=K%C3%B6ln/)
+  assert.match(n.system(), /Wetter in Köln: jetzt 5 °C/)
+  assert.equal(JSON.stringify(n.log.slice(0, 2)).includes('x-goog'), false)
+  await askAI({ storage, fetchFn: n.fetchFn, question: 'und morgen', followup: true })
+  assert.equal(n.log.length, 5)
+  assert.match(n.system(), /Wetter in Köln/)
+  await askAI({ storage, fetchFn: n.fetchFn, question: 'wer war cäsar' })
+  assert.equal(n.log.length, 6)
+})
+
+test('Wetter: fehlender Ort, unbekannter Ort und Ausfall', async () => {
+  const run = async (place, over) => {
+    const n = net(over)
+    assert.equal((await askAI({ storage: store({ geminiKey: 'g', place }), fetchFn: n.fetchFn, question: 'wetter' })).answer, 'ok')
+    return n.system()
+  }
+  assert.match(await run(''), /Trag deinen Ort/)
+  assert.match(await run('Xyz', { geo: { status: 200, body: {} } }), /nicht gefunden/)
+  assert.match(await run('Köln', { fail: true }), /nicht erreichbar/)
+})
+
+test('Stil und eigener Wunsch', async () => {
+  const n = net()
+  await askAI({ storage: store({ geminiKey: 'g', style: 'english', styleText: 'Sag Moin' }), fetchFn: n.fetchFn, question: 'x' })
+  assert.match(n.system(), /auf Englisch.*Sag Moin/)
+  await askAI({ storage: store({ geminiKey: 'g' }), fetchFn: n.fetchFn, question: 'x' })
+  assert.equal(n.system().includes('Stil'), false)
+})
+
+test('Wortvorschläge', () => {
+  assert.ok(suggest('wie wird das wet', {}).includes('Wetter'))
+  assert.ok(suggest('fur', {}).includes('für'))
+  assert.deepEqual(suggest('', {}), ['Was', 'Wie', 'Wer'])
+  assert.deepEqual(suggest('was ', {}), ['ist', 'sind', 'kann'])
+  assert.deepEqual(suggest('constructor ', {}), [])
+  assert.deepEqual(suggest('qqq', {}), [])
+  assert.equal(suggest('w', {}).length, 3)
+  assert.equal(lastWord('hallo, we'), 'we')
+  assert.ok(WORD_LIST.length > 800 && WORD_LIST.every((w) => /^[A-Za-zÄÖÜäöüß]+$/.test(w)))
+})
+
+test('Eigene Wörter werden ab dem zweiten Mal vorgeschlagen', () => {
+  const s = store()
+  learnWords(s, 'wer ist Zorbax?')
+  assert.equal(suggest('zor', readTyped(s)).includes('Zorbax'), false)
+  learnWords(s, 'mehr zu Zorbax constructor')
+  assert.equal(suggest('zor', readTyped(s))[0], 'Zorbax')
+  for (let i = 0; i < 200; i++) learnWords(s, 'wort' + 'abcdefghij'[i % 10] + 'abcdefghijklmnopqrst'[Math.floor(i / 10)])
+  assert.ok(Object.keys(readTyped(s)).length <= 150)
+  assert.equal(readTyped(s).Zorbax, 2)
+})
+
+test('Vorschlag ersetzt das angefangene Wort', () => {
+  const i = createInput()
+  for (const c of 'das wet') i.insert(c)
+  i.complete(3, 'Wetter')
+  assert.equal(i.text, 'das Wetter ')
+})
+
+test('Letzte Antworten: neueste zuerst, höchstens 20', () => {
+  const s = store()
+  for (let i = 0; i < 25; i++) addRecent(s, 'f' + i, 'a' + i)
+  assert.equal(readRecent(s).length, 20)
+  assert.deepEqual(readRecent(s)[0], { question: 'f24', answer: 'a24' })
+  clearRecent(s)
+  assert.deepEqual(readRecent(s), [])
+  assert.deepEqual(readRecent(store({ recent: '{' })), [])
+})

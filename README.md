@@ -8,7 +8,7 @@ Die Uhr schickt die Frage per Bluetooth an die Zepp-App, das Handy fragt die KI:
 1. In der Zepp-App: Profil → Einstellungen → Über → 7-mal auf das Zepp-Logo tippen. Der Entwicklermodus ist an.
 2. Profil → deine Uhr → Entwicklermodus → „Scan“ und diesen Code scannen (auf einem zweiten Bildschirm öffnen):
 
-![QR-Code](qr-code-1.3.0.png)
+![QR-Code](qr-code-1.4.0.png)
 
 Vorschau-Pakete tragen eine Gültigkeit von 2 Tagen (gebaut am 27.12.2026). Danach muss das Paket neu gebaut werden.
 Wer schon „Frag Claude“ 1.0.0 installiert hat, bekommt damit ein Update.
@@ -38,8 +38,17 @@ Die Keys bleiben im Speicher der Zepp-App. Der Gemini-Key geht nur an generative
 der Claude-Key nur an api.anthropic.com. Außerhalb von EU, Schweiz und Großbritannien darf Google Fragen aus der
 kostenlosen Stufe zur Verbesserung seiner Produkte nutzen, also nichts Vertrauliches eintippen.
 
+## Funktionen
+
+- **Wetter:** Ort in den Einstellungen eintragen, dann beantwortet die KI Wetterfragen mit echten Daten für 7 Tage.
+  Daten von [open-meteo.com](https://open-meteo.com) (CC BY 4.0, kostenlos nur für private Nutzung).
+- **Letzte Antworten:** Die Uhr speichert die letzten 20 Antworten, lesbar auch ohne Handy.
+- **Anschlussfragen:** „Kürzer“, „Einfacher“, „Mehr dazu“ und „Noch eins“ unter jeder Antwort.
+- **Stil:** In den Einstellungen wählbar, dazu ein eigener Wunsch als Text.
+
 ## Tastatur
 
+- Über den Tasten stehen bis zu drei Wortvorschläge. Eigene Wörter merkt sich die Uhr ab dem zweiten Mal.
 - Normal ist eine QWERTZ-Tastatur mit Umlauten. Sie ist breiter als der Bildschirm: nach links oder rechts wischen
   (oder „»“ antippen) zeigt den anderen Teil. „123“ zeigt Ziffern und Zeichen, lange auf „Lösch“ löscht alles.
 - Der Knopf oben rechts wechselt zu großen Tasten und zurück. Die Uhr merkt sich die Wahl.

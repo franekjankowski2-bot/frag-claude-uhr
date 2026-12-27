@@ -3,13 +3,16 @@ import { replace } from '@zos/router'
 import { onGesture, offGesture, GESTURE_LEFT, GESTURE_RIGHT } from '@zos/interaction'
 import { setPageBrightTime } from '@zos/display'
 import { localStorage } from '@zos/storage'
-import { COLORS, buttonStyle } from '../../lib/watch'
+import { COLORS, buttonStyle, shorten } from '../../lib/watch'
 import { KEYS, createInput } from '../../lib/multitap'
+import { suggest, lastWord, readTyped, learnWords } from '../../lib/suggest'
 import { SLOTS, BOTTOM, visibleChars } from '../../lib/qwertz'
 
 const LINE = 14 // so viele Zeichen passen in eine der zwei Zeilen
 const VISIBLE = 2 * LINE - 2
-const TEXT_BOX = { x: 28, y: 12, w: 200, h: 68 }
+const TEXT_BOX = { x: 28, y: 6, w: 200, h: 60 }
+const TEXT_SIZE = 22
+const MAX_SUGGESTION = 10 // Zeichen, die auf eine Vorschlagstaste passen
 let followup = false
 
 Page({
@@ -34,23 +37,46 @@ Page({
 
     const display = createWidget(widget.TEXT, {
       ...TEXT_BOX,
-      text: placeholder, text_size: 24, color: COLORS.dim,
+      text: placeholder, text_size: TEXT_SIZE, color: COLORS.dim,
       align_h: align.CENTER_H, align_v: align.CENTER_V
     })
+    const typed = readTyped(localStorage)
+    let words = suggest('', typed)
+    const chip = (i) => ({ x: 8 + i * 102, y: 69, w: 100, h: 37 })
+    const label = (i) => shorten(words[i] || '', MAX_SUGGESTION)
+    const chips = [0, 1, 2].map((i) =>
+      createWidget(widget.BUTTON, {
+        ...chip(i), ...buttonStyle(false), radius: 12, color: COLORS.accent, text: label(i), text_size: 20,
+        click_func: () => {
+          if (!words[i] || Date.now() - swipedAt < 300) return
+          input.complete(lastWord(input.text).length, words[i])
+          refresh()
+        }
+      })
+    )
     const refresh = () => {
+      const old = [0, 1, 2].map(label)
+      words = suggest(input.text, typed)
+      chips.forEach((c, i) => {
+        if (label(i) !== old[i]) c.setProperty(prop.MORE, { ...chip(i), text: label(i) })
+      })
       const t = input.text
       const shown = t.length > VISIBLE ? '…' + t.slice(-VISIBLE) : t
       // Zeilen selbst umbrechen, damit das Ende immer sichtbar ist
       display.setProperty(prop.MORE, {
         ...TEXT_BOX,
         text: t ? wrap(shown + '_') : placeholder,
-        text_size: 24, color: t ? COLORS.text : COLORS.dim,
+        text_size: TEXT_SIZE, color: t ? COLORS.text : COLORS.dim,
         align_h: align.CENTER_H, align_v: align.CENTER_V
       })
     }
     const send = () => {
       const question = input.text.trim()
-      if (question) replace({ url: 'page/answer/index', params: JSON.stringify({ question, followup }) })
+      if (!question) return
+      try {
+        learnWords(localStorage, question)
+      } catch (e) {}
+      replace({ url: 'page/answer/index', params: JSON.stringify({ question, followup }) })
     }
 
     const key = ({ tap, hold, primary, ...rest }) => {
@@ -72,7 +98,7 @@ Page({
       widgets.push(button)
       return button
     }
-    const rowY = (row) => ({ y: 86 + row * 73, h: 69 })
+    const rowY = (row) => ({ y: 109 + row * 68, h: 65 })
 
     const drawBig = () => {
       const cell = (col, row) => ({ x: 6 + col * 104, w: 100, ...rowY(row), text_size: 26 })
@@ -116,7 +142,7 @@ Page({
       widgets = []
       // Wechselt zwischen QWERTZ und den großen Tasten, der Text bleibt stehen
       key({
-        x: 232, y: 20, w: 56, h: 54, radius: 14, text: big ? 'qwe' : 'groß', text_size: 20,
+        x: 232, y: 14, w: 56, h: 50, radius: 14, text: big ? 'qwe' : 'groß', text_size: 20,
         tap: () => {
           big = !big
           symbols = false

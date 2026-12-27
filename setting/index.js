@@ -1,4 +1,4 @@
-import { MODELS, currentModel, readQuestions } from '../lib/defaults'
+import { MODELS, STYLES, currentModel, currentStyle, readQuestions } from '../lib/defaults'
 
 const card = { background: '#fff', borderRadius: '12px', padding: '14px', marginBottom: '14px' }
 const heading = { fontSize: '16px', fontWeight: 'bold', marginBottom: '8px' }
@@ -10,6 +10,8 @@ AppSettingsPage({
     const model = currentModel(storage)
     const questions = readQuestions(storage)
     const save = (list) => storage.setItem('questions', JSON.stringify(list))
+    const place = storage.getItem('place') || ''
+    const styleText = storage.getItem('styleText') || ''
     const line = (text, style) => View({ style }, [Text({}, text)])
 
     const keyCard = (provider, name, storageKey, placeholder, info) => {
@@ -47,6 +49,38 @@ AppSettingsPage({
         'Nur für Gemini. Den Key gibt es ohne Kreditkarte auf https://aistudio.google.com/apikey (Google verlangt ein Alter ab 18).'),
       keyCard('claude', 'Claude', 'apiKey', 'sk-ant-…',
         'Nur für die Claude-Modelle. Den Key gibt es auf https://platform.claude.com, dort brauchst du Guthaben.'),
+      View({ style: card }, [
+        line('Ort für das Wetter', heading),
+        TextInput({
+          label: place || 'Ort eintragen (hier tippen)',
+          placeholder: 'z. B. Berlin',
+          labelStyle: field,
+          subStyle: { display: 'none' },
+          onChange: (v) => storage.setItem('place', (v || '').trim())
+        }),
+        line('Der Ort geht nur bei Wetterfragen an open-meteo.com und an die gewählte KI. Wetterdaten: open-meteo.com (CC BY 4.0).', hint)
+      ]),
+      View({ style: card }, [
+        line('Wie soll die KI antworten?', heading),
+        Select({
+          label: currentStyle(storage).name,
+          title: 'Stil wählen',
+          options: STYLES.map(({ name, value }) => ({ name, value })),
+          value: currentStyle(storage).value,
+          onChange: (v) => {
+            const value = Array.isArray(v) ? v[0] : v
+            if (STYLES.some((s) => s.value === value)) storage.setItem('style', value)
+          }
+        }),
+        TextInput({
+          label: styleText || 'Eigener Wunsch, freiwillig (hier tippen)',
+          placeholder: 'z. B. Rede wie ein Pirat',
+          labelStyle: { ...field, marginTop: '8px' },
+          subStyle: { display: 'none' },
+          onChange: (v) => storage.setItem('styleText', (v || '').trim().slice(0, 200))
+        }),
+        line('Zum Löschen den Text leer machen und speichern.', hint)
+      ]),
       View({ style: card }, [
         line('Schnellfragen', heading),
         ...questions.map((q, i) =>

@@ -4,7 +4,7 @@
     "appId": 20001,
     "appName": "Frag KI",
     "appType": "app",
-    "version": { "code": 5, "name": "1.3.0" },
+    "version": { "code": 6, "name": "1.4.0" },
     "icon": "icon.png",
     "vender": "privat",
     "description": "Fragen an eine KI direkt von der Uhr"
@@ -16,7 +16,7 @@
   "targets": {
     "bip5": {
       "module": {
-        "page": { "pages": ["page/home/index", "page/keyboard/index", "page/answer/index"] },
+        "page": { "pages": ["page/home/index", "page/keyboard/index", "page/answer/index", "page/history/index"] },
         "app-side": { "path": "app-side/index" },
         "setting": { "path": "setting/index" }
       },

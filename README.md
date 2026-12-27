@@ -8,7 +8,7 @@ Die Uhr schickt die Frage per Bluetooth an die Zepp-App, das Handy fragt die KI:
 1. In der Zepp-App: Profil → Einstellungen → Über → 7-mal auf das Zepp-Logo tippen. Der Entwicklermodus ist an.
 2. Profil → deine Uhr → Entwicklermodus → „Scan“ und diesen Code scannen (auf einem zweiten Bildschirm öffnen):
 
-![QR-Code](qr-code-1.2.0.png)
+![QR-Code](qr-code-1.3.0.png)
 
 Vorschau-Pakete tragen eine Gültigkeit von 2 Tagen (gebaut am 27.12.2026). Danach muss das Paket neu gebaut werden.
 Wer schon „Frag Claude“ 1.0.0 installiert hat, bekommt damit ein Update.
@@ -40,7 +40,8 @@ kostenlosen Stufe zur Verbesserung seiner Produkte nutzen, also nichts Vertrauli
 
 ## Tastatur
 
-- Normal ist eine QWERTZ-Tastatur mit Umlauten. „123“ zeigt Ziffern und Zeichen, lange auf „Lösch“ löscht alles.
+- Normal ist eine QWERTZ-Tastatur mit Umlauten. Sie ist breiter als der Bildschirm: nach links oder rechts wischen
+  (oder „»“ antippen) zeigt den anderen Teil. „123“ zeigt Ziffern und Zeichen, lange auf „Lösch“ löscht alles.
 - Der Knopf oben rechts wechselt zu großen Tasten und zurück. Die Uhr merkt sich die Wahl.
 
 Bei den großen Tasten:

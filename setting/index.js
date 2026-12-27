@@ -1,4 +1,5 @@
 import { MODELS, STYLES, currentModel, currentStyle, readQuestions } from '../lib/defaults'
+import { THEMES, findTheme } from '../lib/themes'
 
 const card = { background: '#fff', borderRadius: '12px', padding: '14px', marginBottom: '14px' }
 const heading = { fontSize: '16px', fontWeight: 'bold', marginBottom: '8px' }
@@ -10,6 +11,7 @@ AppSettingsPage({
     const model = currentModel(storage)
     const questions = readQuestions(storage)
     const save = (list) => storage.setItem('questions', JSON.stringify(list))
+    const theme = findTheme(storage.getItem('theme'))
     const place = storage.getItem('place') || ''
     const styleText = storage.getItem('styleText') || ''
     const line = (text, style) => View({ style }, [Text({}, text)])
@@ -80,6 +82,21 @@ AppSettingsPage({
           onChange: (v) => storage.setItem('styleText', (v || '').trim().slice(0, 200))
         }),
         line('Zum Löschen den Text leer machen und speichern.', hint)
+      ]),
+      View({ style: card }, [
+        line('Farbe auf der Uhr', heading),
+        View({ style: { height: '14px', borderRadius: '7px', marginBottom: '8px', background: '#' + theme.accent.toString(16).padStart(6, '0') } }, []),
+        Select({
+          label: theme.name,
+          title: 'Farbe wählen',
+          options: THEMES.map(({ name, value }) => ({ name, value })),
+          value: theme.value,
+          onChange: (v) => {
+            const value = Array.isArray(v) ? v[0] : v
+            if (THEMES.some((t) => t.value === value)) storage.setItem('theme', value)
+          }
+        }),
+        line('Die Farbe ändert sich, wenn du die App auf der Uhr neu öffnest.', hint)
       ]),
       View({ style: card }, [
         line('Schnellfragen', heading),

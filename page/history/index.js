@@ -1,7 +1,7 @@
 import { createWidget, deleteWidget, widget, align, setStatusBarVisible } from '@zos/ui'
 import { push } from '@zos/router'
 import { localStorage } from '@zos/storage'
-import { W, COLORS, buttonStyle, shorten } from '../../lib/watch'
+import { W, COLORS, buttonStyle, shorten, applyTheme } from '../../lib/watch'
 import { readRecent, clearRecent } from '../../lib/recent'
 import { clearTyped } from '../../lib/suggest'
 
@@ -48,6 +48,7 @@ function draw() {
 
 Page({
   build() {
+    applyTheme(localStorage)
     widgets = []
     setStatusBarVisible(false)
     draw()

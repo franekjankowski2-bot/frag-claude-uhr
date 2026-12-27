@@ -3,7 +3,7 @@ import { replace, back } from '@zos/router'
 import { scrollTo } from '@zos/page'
 import { setPageBrightTime, pauseDropWristScreenOff } from '@zos/display'
 import { localStorage } from '@zos/storage'
-import { W, COLORS, buttonStyle, askPhone } from '../../lib/watch'
+import { W, COLORS, buttonStyle, askPhone, applyTheme } from '../../lib/watch'
 import { readRecent, addRecent } from '../../lib/recent'
 
 const X = 22
@@ -99,6 +99,7 @@ Page({
     } catch (e) {}
   },
   build() {
+    applyTheme(localStorage)
     alive = true
     widgets = []
     setStatusBarVisible(false)

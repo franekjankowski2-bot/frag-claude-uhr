@@ -295,3 +295,22 @@ test('Letzte Antworten: neueste zuerst, höchstens 20', () => {
   assert.deepEqual(readRecent(s), [])
   assert.deepEqual(readRecent(store({ recent: '{' })), [])
 })
+
+const { THEMES, findTheme } = await import('../lib/themes.js')
+const { COLORS, applyTheme } = await import('../lib/watch.js')
+
+test('Farben: gut lesbar, Standard Orange', () => {
+  const lum = (c) => [16, 8, 0].map((s) => ((c >> s) & 255) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+  const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
+  for (const t of THEMES) {
+    assert.ok(contrast(t.accent, COLORS.text) >= 2.7, t.name + ' mit heller Schrift')
+    assert.ok(contrast(t.accent, COLORS.key) >= 3, t.name + ' als Schrift auf Tasten')
+  }
+  assert.equal(findTheme(null).value, 'orange')
+  applyTheme(store({ theme: 'blue' }))
+  assert.equal(COLORS.accent, findTheme('blue').accent)
+  applyTheme(store({ theme: 'weg' }))
+  assert.equal(COLORS.accent, findTheme('orange').accent)
+})

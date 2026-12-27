@@ -1,7 +1,7 @@
 import { createWidget, deleteWidget, widget, align, setStatusBarVisible } from '@zos/ui'
 import { push } from '@zos/router'
 import { localStorage } from '@zos/storage'
-import { W, COLORS, buttonStyle, shorten, askPhone } from '../../lib/watch'
+import { W, COLORS, buttonStyle, shorten, askPhone, applyTheme } from '../../lib/watch'
 import { DEFAULT_QUESTIONS } from '../../lib/defaults'
 
 let widgets = []
@@ -56,16 +56,20 @@ Page({
     alive = true
     widgets = []
     setStatusBarVisible(false)
+    applyTheme(localStorage)
     const shown = savedQuestions()
     draw(shown)
     askPhone({ method: 'QUESTIONS' }, 15000)
-      .then(({ questions }) => {
+      .then(({ questions, theme }) => {
         const json = JSON.stringify(questions)
-        if (!alive || json === JSON.stringify(shown)) return
+        if (json === JSON.stringify(shown) && theme === localStorage.getItem('theme', 'orange')) return
         localStorage.setItem('questions', json)
+        localStorage.setItem('theme', theme)
+        if (!alive) return
+        applyTheme(localStorage)
         draw(questions)
       })
-      .catch(() => {}) // ohne Handy bleiben die zuletzt gespeicherten Fragen stehen
+      .catch(() => {}) // ohne Handy bleiben Fragen und Farbe vom letzten Mal
   },
   onDestroy() {
     alive = false

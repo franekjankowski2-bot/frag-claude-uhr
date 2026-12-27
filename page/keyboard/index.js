@@ -3,7 +3,7 @@ import { replace } from '@zos/router'
 import { onGesture, offGesture, GESTURE_LEFT, GESTURE_RIGHT } from '@zos/interaction'
 import { setPageBrightTime } from '@zos/display'
 import { localStorage } from '@zos/storage'
-import { COLORS, buttonStyle, shorten } from '../../lib/watch'
+import { COLORS, buttonStyle, shorten, applyTheme } from '../../lib/watch'
 import { KEYS, createInput } from '../../lib/multitap'
 import { suggest, lastWord, readTyped, learnWords } from '../../lib/suggest'
 import { SLOTS, BOTTOM, visibleChars } from '../../lib/qwertz'
@@ -24,6 +24,7 @@ Page({
     }
   },
   build() {
+    applyTheme(localStorage)
     setStatusBarVisible(false)
     setPageBrightTime({ brightTime: 60000 })
     const input = createInput()

@@ -8,7 +8,9 @@ Die Uhr schickt die Frage per Bluetooth an die Zepp-App, das Handy fragt die Cla
 1. In der Zepp-App: Profil → Einstellungen → Über → 7-mal auf das Zepp-Logo tippen. Der Entwicklermodus ist an.
 2. Profil → deine Uhr → Entwicklermodus → „Scan“ und diesen Code scannen (auf einem zweiten Bildschirm öffnen):
 
-![QR-Code](qr-code.png)
+![QR-Code](qr-code-preview.png)
+
+Vorschau-Pakete tragen eine Gültigkeit von 2 Tagen (gebaut am 27.12.2026). Danach muss das Paket neu gebaut werden.
 
 ## Installieren per Computer (falls der QR-Code nicht klappt)
 

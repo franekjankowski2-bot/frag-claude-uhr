@@ -8,7 +8,7 @@ Die Uhr schickt die Frage per Bluetooth an die Zepp-App, das Handy fragt die KI:
 1. In der Zepp-App: Profil → Einstellungen → Über → 7-mal auf das Zepp-Logo tippen. Der Entwicklermodus ist an.
 2. Profil → deine Uhr → Entwicklermodus → „Scan“ und diesen Code scannen (auf einem zweiten Bildschirm öffnen):
 
-![QR-Code](qr-code-1.1.0.png)
+![QR-Code](qr-code-1.1.1.png)
 
 Vorschau-Pakete tragen eine Gültigkeit von 2 Tagen (gebaut am 27.12.2026). Danach muss das Paket neu gebaut werden.
 Wer schon „Frag Claude“ 1.0.0 installiert hat, bekommt damit ein Update.

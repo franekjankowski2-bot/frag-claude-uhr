@@ -79,7 +79,8 @@ test('Gemini ist Voreinstellung und bekommt seine Schritte unverändert zurück'
   assert.equal(sent[0].headers['Api-Revision'], '2026-05-20')
   assert.equal(JSON.stringify(sent).includes('claude-geheim'), false)
   const bodies = sent.map((s) => JSON.parse(s.body))
-  assert.equal(bodies[0].model, 'gemini-helium')
+  assert.equal(bodies[0].model, 'gemini-3.5-flash-lite')
+  assert.equal(bodies[0].generation_config.thinking_level, 'minimal')
   assert.equal(bodies[0].store, false)
   assert.deepEqual(bodies[1].input, [userStep('eins'), ...first.body.steps, userStep('zwei')])
   assert.deepEqual(bodies[2].input, [userStep('neu')])
@@ -96,12 +97,17 @@ test('Modellwechsel mitten im Gespräch', async () => {
   assert.deepEqual(body.messages, [
     { role: 'user', content: 'a' }, { role: 'assistant', content: 'A' }, { role: 'user', content: 'b' }
   ])
-  storage.setItem('model', 'gemini-helium')
+  storage.setItem('model', 'gemini-3.5-flash-lite')
   await ask('c', gemini('C'))
   assert.deepEqual(body.input, [
     userStep('a'), ...gemini('A').body.steps, userStep('b'),
     { type: 'model_output', content: [{ type: 'text', text: 'B' }] }, userStep('c')
   ])
+  // Anderes Gemini-Modell: nur der Text, keine fremden Signaturen
+  storage.setItem('model', 'gemini-helium')
+  await ask('d', gemini('D'))
+  assert.equal(JSON.stringify(body.input).includes('sig-'), false)
+  assert.equal(body.input.length, 7)
 })
 
 test('Gemini: Fehler werden verständlich und löschen den Verlauf nicht', async () => {

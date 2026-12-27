@@ -3,6 +3,7 @@ import { push } from '@zos/router'
 import { localStorage } from '@zos/storage'
 import { W, COLORS, buttonStyle, shorten, askPhone, applyTheme } from '../../lib/watch'
 import { DEFAULT_QUESTIONS } from '../../lib/defaults'
+import { hasGap, countUse, sortByUse } from '../../lib/quick'
 
 let widgets = []
 let alive = false
@@ -23,13 +24,21 @@ function draw(questions) {
     click_func: () => push({ url: 'page/keyboard/index', params: JSON.stringify({ followup: false }) })
   })
   let y = 158
-  questions.forEach((q) => {
+  sortByUse(localStorage, questions).forEach((q) => {
+    const gap = hasGap(q)
     add(widget.BUTTON, {
       x: 16, y, w: W - 32, h: 64,
       ...buttonStyle(false), text_size: 24,
+      // Fragen mit Lücke farbig, weil „…“ auch am Ende gekürzter Fragen steht
+      ...(gap ? { color: COLORS.accent } : {}),
       text: shorten(q),
-      click_func: () =>
-        push({ url: 'page/answer/index', params: JSON.stringify({ question: q, followup: false }) })
+      click_func: () => {
+        try {
+          countUse(localStorage, q, questions)
+        } catch (e) {}
+        if (gap) push({ url: 'page/keyboard/index', params: JSON.stringify({ template: q }) })
+        else push({ url: 'page/answer/index', params: JSON.stringify({ question: q, followup: false }) })
+      }
     })
     y += 74
   })

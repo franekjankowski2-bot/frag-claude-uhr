@@ -6,6 +6,7 @@ import { localStorage } from '@zos/storage'
 import { COLORS, buttonStyle, shorten, applyTheme } from '../../lib/watch'
 import { KEYS, createInput } from '../../lib/multitap'
 import { suggest, lastWord, readTyped, learnWords } from '../../lib/suggest'
+import { fillGap } from '../../lib/quick'
 import { SLOTS, BOTTOM, visibleChars } from '../../lib/qwertz'
 
 const LINE = 14 // so viele Zeichen passen in eine der zwei Zeilen
@@ -14,21 +15,24 @@ const TEXT_BOX = { x: 28, y: 6, w: 200, h: 60 }
 const TEXT_SIZE = 22
 const MAX_SUGGESTION = 10 // Zeichen, die auf eine Vorschlagstaste passen
 let followup = false
+let template = '' // Schnellfrage mit Lücke, getippt wird nur der fehlende Teil
 
 Page({
   onInit(params) {
+    followup = false
+    template = ''
     try {
-      followup = !!JSON.parse(params).followup
-    } catch (e) {
-      followup = false
-    }
+      const p = JSON.parse(params)
+      followup = !!p.followup
+      template = p.template || ''
+    } catch (e) {}
   },
   build() {
     applyTheme(localStorage)
     setStatusBarVisible(false)
     setPageBrightTime({ brightTime: 60000 })
     const input = createInput()
-    const placeholder = followup ? 'Weiterfragen …' : 'Deine Frage …'
+    const placeholder = template ? wrap(shorten(template, VISIBLE)) : followup ? 'Weiterfragen …' : 'Deine Frage …'
     let big = localStorage.getItem('keyboard', 'qwertz') === 'big'
     let symbols = false
     let right = false // rechter Teil der QWERTZ-Tastatur sichtbar
@@ -42,7 +46,9 @@ Page({
       align_h: align.CENTER_H, align_v: align.CENTER_V
     })
     const typed = readTyped(localStorage)
-    let words = suggest('', typed)
+    // Am Anfang einer Lücke passen Satzanfänge wie „Was“ nicht
+    const suggestions = () => (template && !input.text ? [] : suggest(input.text, typed))
+    let words = suggestions()
     const chip = (i) => ({ x: 8 + i * 102, y: 69, w: 100, h: 37 })
     const label = (i) => shorten(words[i] || '', MAX_SUGGESTION)
     const chips = [0, 1, 2].map((i) =>
@@ -57,7 +63,7 @@ Page({
     )
     const refresh = () => {
       const old = [0, 1, 2].map(label)
-      words = suggest(input.text, typed)
+      words = suggestions()
       chips.forEach((c, i) => {
         if (label(i) !== old[i]) c.setProperty(prop.MORE, { ...chip(i), text: label(i) })
       })
@@ -72,10 +78,11 @@ Page({
       })
     }
     const send = () => {
-      const question = input.text.trim()
-      if (!question) return
+      const text = input.text.trim()
+      if (!text) return
+      const question = template ? fillGap(template, text) : text
       try {
-        learnWords(localStorage, question)
+        learnWords(localStorage, text)
       } catch (e) {}
       replace({ url: 'page/answer/index', params: JSON.stringify({ question, followup }) })
     }

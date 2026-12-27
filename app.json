@@ -4,7 +4,7 @@
     "appId": 20001,
     "appName": "Frag KI",
     "appType": "app",
-    "version": { "code": 7, "name": "1.5.0" },
+    "version": { "code": 8, "name": "1.6.0" },
     "icon": "icon.png",
     "vender": "privat",
     "description": "Fragen an eine KI direkt von der Uhr"

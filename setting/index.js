@@ -1,4 +1,5 @@
-import { MODELS, STYLES, currentModel, currentStyle, readQuestions } from '../lib/defaults'
+import { MODELS, STYLES, currentModel, currentStyle, readQuestions, GAP_QUESTIONS } from '../lib/defaults'
+import { hasGap } from '../lib/quick'
 import { THEMES, findTheme } from '../lib/themes'
 
 const card = { background: '#fff', borderRadius: '12px', padding: '14px', marginBottom: '14px' }
@@ -127,6 +128,17 @@ AppSettingsPage({
             if (text) save(questions.concat(text))
           }
         }),
+        ...(questions.some(hasGap)
+          ? []
+          : [
+              Button({
+                label: 'Beispiele mit Lücke hinzufügen',
+                style: { fontSize: '14px', background: '#eee', color: '#222', marginTop: '8px' },
+                onClick: () => save(questions.concat(GAP_QUESTIONS))
+              })
+            ]),
+        line('Mit … machst du eine Lücke, zum Beispiel „Rezept für …“. Auf der Uhr tippst du dann nur das fehlende Wort.', hint),
+        line('Fragen, die du oft antippst, rutschen auf der Uhr nach oben.', hint),
         line('Änderungen erscheinen, wenn du die App auf der Uhr neu öffnest.', hint)
       ])
     ])

@@ -314,3 +314,25 @@ test('Farben: gut lesbar, Standard Orange', () => {
   applyTheme(store({ theme: 'weg' }))
   assert.equal(COLORS.accent, findTheme('orange').accent)
 })
+
+const { hasGap, fillGap, countUse, sortByUse } = await import('../lib/quick.js')
+
+test('Schnellfragen mit Lücke', () => {
+  assert.equal(fillGap('Rezept für …', 'Pizza'), 'Rezept für Pizza')
+  assert.equal(fillGap('Übersetze ... ins Englische', '$& Hund'), 'Übersetze $& Hund ins Englische')
+  for (const q of ['Was ist … ?', 'Was ist ...', 'Was ist __']) assert.ok(hasGap(q), q)
+  for (const q of ['Wie geht das?', 'z. B. so', 'Hm..']) assert.equal(hasGap(q), false, q)
+  assert.ok(DEFAULT_QUESTIONS.some(hasGap))
+})
+
+test('Oft genutzte Schnellfragen stehen oben', () => {
+  const s = store()
+  const list = ['a', 'b', 'c', 'constructor']
+  assert.deepEqual(sortByUse(s, list), list)
+  countUse(s, 'c', list); countUse(s, 'c', list); countUse(s, 'b', list)
+  assert.deepEqual(sortByUse(s, list), ['c', 'b', 'a', 'constructor'])
+  assert.deepEqual(list, ['a', 'b', 'c', 'constructor'])
+  countUse(s, 'a', ['a', 'b'])
+  assert.deepEqual(JSON.parse(s.m.usage), { a: 1, b: 1 })
+  assert.deepEqual(sortByUse(store({ usage: '{' }), list), list)
+})

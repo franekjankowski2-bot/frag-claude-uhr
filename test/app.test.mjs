@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 const { askAI, trimHistory, cleanForWatch } = await import('../lib/ai.js')
 const { createInput, KEYS, MAX_LENGTH } = await import('../lib/multitap.js')
+const { qwertzKeys } = await import('../lib/qwertz.js')
 const { readQuestions, currentModel, DEFAULT_QUESTIONS, MODELS } = await import('../lib/defaults.js')
 
 const store = (init = {}) => {
@@ -158,6 +159,22 @@ test('Mehrfachtippen', () => {
   assert.equal(i.text, 'bdd d')
   for (let n = 0; n < 300; n++) i.insert('x')
   assert.equal(i.text.length, MAX_LENGTH)
+})
+
+test('QWERTZ: alle Buchstaben und Ziffern, nichts überlappt oder ragt hinaus', () => {
+  const chars = (s) => qwertzKeys(s).map((k) => k.char).join('')
+  for (const c of 'abcdefghijklmnopqrstuvwxyzäöüß ?') assert.ok(chars(false).includes(c), c)
+  for (const c of '0123456789.,!') assert.ok(chars(true).includes(c), c)
+  for (const layer of [false, true]) {
+    for (let row = 0; row < 4; row++) {
+      let end = 0
+      for (const k of qwertzKeys(layer).filter((k) => k.row === row)) {
+        assert.ok(k.x >= end, k.text)
+        end = k.x + k.w
+      }
+      assert.ok(end <= 320)
+    }
+  }
 })
 
 test('Schnellfragen: Standard, eigene, leer, kaputt', () => {

@@ -8,7 +8,7 @@ Die Uhr schickt die Frage per Bluetooth an die Zepp-App, das Handy fragt die KI:
 1. In der Zepp-App: Profil → Einstellungen → Über → 7-mal auf das Zepp-Logo tippen. Der Entwicklermodus ist an.
 2. Profil → deine Uhr → Entwicklermodus → „Scan“ und diesen Code scannen (auf einem zweiten Bildschirm öffnen):
 
-![QR-Code](qr-code-1.7.0.png)
+![QR-Code](qr-code-1.7.1.png)
 
 Vorschau-Pakete tragen eine Gültigkeit von 2 Tagen (gebaut am 28.12.2026). Danach muss das Paket neu gebaut werden.
 Wer schon „Frag Claude“ 1.0.0 installiert hat, bekommt damit ein Update.
@@ -47,8 +47,6 @@ kostenlosen Stufe zur Verbesserung seiner Produkte nutzen, also nichts Vertrauli
 - **Stil:** In den Einstellungen wählbar, dazu ein eigener Wunsch als Text.
 - **Lücken:** Schnellfragen mit „…“ öffnen die Tastatur, getippt wird nur das fehlende Wort.
 - **Sortierung:** Schnellfragen mit Lücke stehen auf der Uhr oben, darunter die anderen, jeweils die oft angetippten zuerst.
-- **Haustier:** Katze, Hund oder Drache zum Füttern, Streicheln und Reden. 500 Schritte bringen einen Keks. Schritte
-  bleiben auf der Uhr; beim Reden gehen Name, Tierart, Stimmung und der Text an die gewählte KI.
 - **Farbe:** Sieben Farben, wählbar in den Einstellungen.
 
 ## Tastatur

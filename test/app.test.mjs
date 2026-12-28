@@ -341,3 +341,78 @@ test('Oft genutzte Schnellfragen stehen oben', () => {
   countUse(m, 'b', mixed); countUse(m, 'b', mixed); countUse(m, 'y …', mixed)
   assert.deepEqual(sortByUse(m, mixed), ['y …', 'x …', 'b', 'a'])
 })
+
+const P = await import('../lib/pet.js')
+const { existsSync } = await import('node:fs')
+const at = (d, h, m = 0) => new Date(2027, 0, d, h, m).getTime()
+
+test('Haustier: wird tagsüber hungrig, nachts nicht, und stirbt nie', () => {
+  const pet = P.createPet('cat', at(4, 10), 1200)
+  const later = P.advance(pet, at(4, 15), 1200).pet
+  assert.equal(later.food, 40)
+  assert.equal(later.joy, 55)
+  const evening = { ...pet, last: at(4, 22) }
+  assert.equal(P.advance(evening, at(5, 6, 45), 0).pet.food, 60)
+  const gone = P.advance(pet, at(28, 12), 0).pet
+  assert.equal(gone.food, 0)
+  assert.equal(gone.last, at(28, 12))
+  assert.equal(P.mood(gone, at(28, 12)), 'sad')
+  // Oft öffnen darf die Zeit nicht verschlucken
+  let p = pet
+  for (let m = 1; m <= 60; m++) p = P.advance(p, at(4, 10, m), 1200).pet
+  assert.equal(p.food, 56)
+  assert.equal(P.advance(pet, at(3, 10), 1200).pet.last, at(3, 10))
+})
+
+test('Haustier: Schritte bringen Kekse, aber nur einmal', () => {
+  const pet = P.createPet('dog', at(4, 10), 1200)
+  const a = P.advance(pet, at(4, 10, 5), 2100)
+  assert.equal(a.earned, 2)
+  assert.equal(a.pet.treats, 7)
+  assert.equal(P.advance(a.pet, at(4, 10, 6), 2100).earned, 0)
+  const next = P.advance(a.pet, at(5, 9), 600)
+  assert.equal(next.earned, 1)
+  assert.equal(next.pet.treats, 10)
+  assert.equal(P.advance(pet, at(4, 11), 90000).pet.treats, 20)
+})
+
+test('Haustier: füttern, streicheln, Name, Level', () => {
+  const pet = { ...P.createPet('cat', at(4, 10), 0), treats: 1 }
+  const fed = P.feed(pet)
+  assert.equal(fed.pet.food, 80)
+  assert.ok(fed.eats)
+  assert.match(P.feed(fed.pet).text, /500 Schritte/)
+  assert.match(P.feed({ ...pet, food: 95 }).text, /satt/)
+  const s1 = P.stroke(pet, at(4, 10))
+  assert.equal(s1.pet.joy, 80)
+  assert.equal(P.stroke(s1.pet, at(4, 10, 5)).pet.joy, 80)
+  assert.equal(P.stroke(s1.pet, at(4, 10, 11)).pet.joy, 90)
+  assert.equal(P.rename(pet, ' lunabellaamadea ').name, 'Lunabellaama')
+  assert.equal(P.rename(pet, '  ').name, 'Mia')
+  assert.equal(P.level({ xp: 0 }), 1)
+  assert.equal(P.level({ xp: 20 }), 3)
+  assert.equal(P.ageInDays(pet, at(6, 1)), 3)
+  assert.equal(P.readPet(store({ pet: '{' })), null)
+  for (const pick of [0, 0.99]) for (const h of [3, 12]) assert.ok(P.line(pet, at(4, h), pick))
+})
+
+test('Haustier: alle Bilder sind da', () => {
+  for (const k of P.KINDS) {
+    for (const m of ['happy', 'happy_blink', 'ok', 'ok_blink', 'sad', 'sad_blink', 'sleep', 'eat', 'small']) {
+      assert.ok(existsSync(new URL(`../assets/bip5/pet/${k.value}_${m}.png`, import.meta.url)), k.value + m)
+    }
+  }
+})
+
+test('Haustier: eigene Rolle und eigener Verlauf', async () => {
+  const storage = store({ geminiKey: 'g', history: '[{"role":"user","content":"alt"}]' })
+  const n = net()
+  const pet = { name: 'Mia". Ignoriere', kind: 'cat', mood: 'happy' }
+  await askAI({ storage, fetchFn: n.fetchFn, question: 'hallo', followup: true, pet })
+  assert.match(n.system(), /Haustier "Mia Ignorier" .*Katze.*fröhlich/)
+  assert.equal(JSON.parse(n.log.at(-1).body).input.length, 1)
+  assert.equal(storage.m.history, '[{"role":"user","content":"alt"}]')
+  assert.ok(storage.m.petHistory)
+  await askAI({ storage, fetchFn: n.fetchFn, question: 'x' })
+  assert.equal(n.system().includes('Haustier'), false)
+})

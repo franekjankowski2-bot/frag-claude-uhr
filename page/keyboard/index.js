@@ -1,11 +1,12 @@
 import { createWidget, deleteWidget, widget, align, prop, setStatusBarVisible } from '@zos/ui'
-import { replace } from '@zos/router'
+import { replace, back } from '@zos/router'
 import { onGesture, offGesture, GESTURE_LEFT, GESTURE_RIGHT } from '@zos/interaction'
 import { setPageBrightTime } from '@zos/display'
 import { localStorage } from '@zos/storage'
 import { COLORS, buttonStyle, shorten, applyTheme } from '../../lib/watch'
 import { KEYS, createInput } from '../../lib/multitap'
 import { suggest, lastWord, readTyped, learnWords } from '../../lib/suggest'
+import { readPet, savePet, rename } from '../../lib/pet'
 import { fillGap } from '../../lib/quick'
 import { SLOTS, BOTTOM, visibleChars } from '../../lib/qwertz'
 
@@ -15,16 +16,19 @@ const TEXT_BOX = { x: 28, y: 6, w: 200, h: 60 }
 const TEXT_SIZE = 22
 const MAX_SUGGESTION = 10 // Zeichen, die auf eine Vorschlagstaste passen
 let followup = false
+let mode = '' // 'pet': mit dem Haustier reden, 'petName': es umbenennen
 let template = '' // Schnellfrage mit Lücke, getippt wird nur der fehlende Teil
 
 Page({
   onInit(params) {
     followup = false
     template = ''
+    mode = ''
     try {
       const p = JSON.parse(params)
       followup = !!p.followup
       template = p.template || ''
+      mode = p.petName ? 'petName' : p.pet ? 'pet' : ''
     } catch (e) {}
   },
   build() {
@@ -32,7 +36,9 @@ Page({
     setStatusBarVisible(false)
     setPageBrightTime({ brightTime: 60000 })
     const input = createInput()
-    const placeholder = template ? wrap(shorten(template, VISIBLE)) : followup ? 'Weiterfragen …' : 'Deine Frage …'
+    const pet = mode ? readPet(localStorage) : null
+    const placeholder = mode === 'petName' ? 'Neuer Name …' : pet ? `Rede mit\n${pet.name} …` :
+      template ? wrap(shorten(template, VISIBLE)) : followup ? 'Weiterfragen …' : 'Deine Frage …'
     let big = localStorage.getItem('keyboard', 'qwertz') === 'big'
     let symbols = false
     let right = false // rechter Teil der QWERTZ-Tastatur sichtbar
@@ -47,7 +53,7 @@ Page({
     })
     const typed = readTyped(localStorage)
     // Am Anfang einer Lücke passen Satzanfänge wie „Was“ nicht
-    const suggestions = () => (template && !input.text ? [] : suggest(input.text, typed))
+    const suggestions = () => (mode === 'petName' || (template && !input.text) ? [] : suggest(input.text, typed))
     let words = suggestions()
     const chip = (i) => ({ x: 8 + i * 102, y: 69, w: 100, h: 37 })
     const label = (i) => shorten(words[i] || '', MAX_SUGGESTION)
@@ -80,11 +86,15 @@ Page({
     const send = () => {
       const text = input.text.trim()
       if (!text) return
+      if (mode === 'petName') {
+        if (pet) savePet(localStorage, rename(pet, text))
+        return back()
+      }
       const question = template ? fillGap(template, text) : text
       try {
         learnWords(localStorage, text)
       } catch (e) {}
-      replace({ url: 'page/answer/index', params: JSON.stringify({ question, followup }) })
+      replace({ url: 'page/answer/index', params: JSON.stringify({ question, followup, pet: mode === 'pet' }) })
     }
 
     const key = ({ tap, hold, primary, ...rest }) => {

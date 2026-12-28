@@ -5,6 +5,7 @@ import { setPageBrightTime, pauseDropWristScreenOff } from '@zos/display'
 import { localStorage } from '@zos/storage'
 import { W, COLORS, buttonStyle, askPhone, applyTheme } from '../../lib/watch'
 import { readRecent, addRecent } from '../../lib/recent'
+import { readPet, savePet, talked, mood } from '../../lib/pet'
 
 const X = 22
 const TEXT_W = W - 2 * X
@@ -46,15 +47,23 @@ function addButton(y, text, primary, click_func) {
 
 function ask() {
   const { question } = request
+  const pet = request.pet ? readPet(localStorage) : null
   clear()
   const y = addText(50, request.question, 24, COLORS.dim)
   addText(y + 20, 'Denkt nach …', 26, COLORS.accent)
-  askPhone({ method: 'ASK', question: request.question, followup: request.followup }, 90000)
+  const message = { method: 'ASK', question, followup: request.followup }
+  if (pet) {
+    message.followup = pet.talks > 0
+    message.pet = { name: pet.name, kind: pet.kind, mood: mood(pet, Date.now()) }
+  }
+  askPhone(message, 90000)
     .then((r) => {
       // Auch merken, wenn die Seite inzwischen zu ist
       if (r.answer) {
         try {
-          addRecent(localStorage, question, r.answer)
+          const current = pet && readPet(localStorage)
+          if (current) savePet(localStorage, talked(current))
+          else if (!pet) addRecent(localStorage, question, r.answer)
         } catch (e) {}
       }
       if (alive) show(r)
@@ -66,7 +75,11 @@ function show({ answer, error, saved }) {
   clear()
   let y = addText(50, request.question, 22, COLORS.dim) + 8
   y = addText(y, answer || error, 28, answer ? COLORS.text : COLORS.accent) + 18
-  if (answer && !saved) {
+  if (answer && request.pet) {
+    y = addButton(y, 'Weiterreden', true, () =>
+      replace({ url: 'page/keyboard/index', params: JSON.stringify({ pet: true }) })
+    )
+  } else if (answer && !saved) {
     FOLLOWUPS.forEach((f, i) => {
       widgets.push(
         createWidget(widget.BUTTON, {

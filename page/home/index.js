@@ -19,9 +19,14 @@ function draw(questions) {
     align_h: align.CENTER_H, align_v: align.CENTER_V
   })
   add(widget.BUTTON, {
-    x: 16, y: 72, w: W - 32, h: 72,
+    x: 16, y: 72, w: 204, h: 72,
     ...buttonStyle(true), text: 'Frage tippen', text_size: 28,
     click_func: () => push({ url: 'page/keyboard/index', params: JSON.stringify({ followup: false }) })
+  })
+  add(widget.BUTTON, {
+    x: 226, y: 72, w: 78, h: 72,
+    ...buttonStyle(false), text: 'Tier', text_size: 26, color: COLORS.accent,
+    click_func: () => push({ url: 'page/pet/index' })
   })
   let y = 158
   sortByUse(localStorage, questions).forEach((q) => {
